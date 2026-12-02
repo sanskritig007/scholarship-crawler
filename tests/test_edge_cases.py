@@ -98,20 +98,28 @@ class TestCrawlerEdgeCases(unittest.TestCase):
             "confidence_score": 98.0,
             "evidence": {"deadline": "Initial deadline 31 December 2026."}
         }
-        save_scholarship(initial_data)
+        # Use an isolated temp DB so tests never pollute data/scholarships.db
+        import tempfile
+        from pathlib import Path
+        tmp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp_dir.cleanup)
+        test_db = Path(tmp_dir.name) / "test.db"
+        init_db(test_db)
+
+        save_scholarship(initial_data, db_path=test_db)
 
         # Update with extended deadline
         updated_data = dict(initial_data)
         updated_data["deadline"] = "15 February 2027"
         updated_data["evidence"] = {"deadline": "Official Corrigendum: Extended to 15 February 2027."}
         
-        is_new, changes = save_scholarship(updated_data)
+        is_new, changes = save_scholarship(updated_data, db_path=test_db)
         self.assertFalse(is_new)
         self.assertEqual(len(changes), 1)
         self.assertEqual(changes[0]["old_value"], "31 December 2026")
         self.assertEqual(changes[0]["new_value"], "15 February 2027")
 
-        history = get_scholarship_history("edge-case-scheme-1")
+        history = get_scholarship_history("edge-case-scheme-1", db_path=test_db)
         self.assertGreaterEqual(len(history), 1)
         self.assertEqual(history[0]["old_value"], "31 December 2026")
         self.assertEqual(history[0]["new_value"], "15 February 2027")
