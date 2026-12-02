@@ -24,7 +24,15 @@ from src.database import (
     get_scholarship_by_id,
     get_scholarship_history,
 )
-from app.server import HTML_TEMPLATE
+import importlib.util
+
+# Load server.py by file path ("import app" would resolve to this very file)
+_spec = importlib.util.spec_from_file_location(
+    "atlas_studio_server", Path(__file__).resolve().parent / "server.py"
+)
+_studio = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_studio)
+HTML_TEMPLATE = _studio.HTML_TEMPLATE
 
 st.set_page_config(
     page_title="Atlas Funding | Scholarship Intelligence",
